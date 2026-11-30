@@ -1,0 +1,11 @@
+{
+  "name": "Irbid Silos · Monitoring",
+  "short_name": "Irbid Silos",
+  "description": "Live grain temperature monitoring for the Irbid silos",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#080d18",
+  "theme_color": "#080d18",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

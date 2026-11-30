@@ -1,0 +1,1008 @@
+{
+  "info": {
+    "_postman_id": "3ed3d3cb-be1c-43d5-a710-3ce47efc365f",
+    "name": "Irbid Silos API",
+    "description": "Irbid Silos backend (backend/replica-backend-node-js). All data is read from the database at request time.\n\nSet base_url (default http://localhost:3000). Run 'Login' first: it stores the token used by the account-management requests.\nTimes: send ISO with Z (UTC) or local 'YYYY-MM-DDTHH:mm' (server local time).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "username",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "silo",
+      "value": "1"
+    },
+    {
+      "key": "start",
+      "value": "2026-06-01T00:00:00Z"
+    },
+    {
+      "key": "end",
+      "value": "2026-06-07T00:00:00Z"
+    }
+  ],
+  "item": [
+    {
+      "name": "System",
+      "item": [
+        {
+          "name": "Health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is '+pm.response.code, function(){ pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "health"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login (saves token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is '+pm.response.code, function(){ pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "const j = pm.response.json();",
+                  "if (j.token) pm.collectionVariables.set('token', j.token);",
+                  "pm.test('returns user and token', function(){ pm.expect(j.user).to.have.property('role'); pm.expect(j.token).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ],
+              "query": []
+            },
+            "description": "Same answer as the original API: {message, user:{id,username,role}} plus a JWT token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login – wrong password (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is '+pm.response.code, function(){ pm.expect(pm.response.code).to.be.oneOf([401]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ],
+              "query": []
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"wrong\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Verify token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is '+pm.response.code, function(){ pm.expect(pm.response.code).to.be.oneOf([200, 401]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/users/verify-token",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "verify-token"
+              ],
+              "query": []
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Live readings",
+      "item": [
+        {
+          "name": "Latest – silo average (one silo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is '+pm.response.code, function(){ pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test('answer is a JSON array', function(){ pm.expect(pm.response.json()).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/readings/avg/latest/by-silo-number?silo_number={{silo}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "readings",
+                "avg",
+                "latest",
+                "by-silo-number"
+              ],
+              "query": [
+                {
+                  "key": "silo_number",
+                  "value": "{{silo}}"
+                }
+              ]
+            },
+            "description": "Live map/inspector: levels 0..7 averaged over the silo's cables."
+          }
+        },
+        {
+          "name": "Latest – silo average (several)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is '+pm.response.code, function(){ pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test('answer is a JSON array', function(){ pm.expect(pm.response.json()).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/readings/avg/latest/by-silo-number?silo_number=1&silo_number=2&silo_number=112",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "readings",
+                "avg",
+                "latest",
+                "by-silo-number"
+              ],
+              "query": [
+                {
+                  "key": "silo_number",
+                  "value": "1"
+                },
+                {
+                  "key": "silo_number",
+                  "value": "2"
+                },
+                {
+                  "key": "silo_number",
+                  "value": "112"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Latest – per cable (maintenance)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is '+pm.response.code, function(){ pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test('answer is a JSON array', function(){ pm.expect(pm.response.json()).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/readings/latest/by-silo-number?silo_number={{silo}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "readings",
+                "latest",
+                "by-silo-number"
+              ],
+              "query": [
+                {
+                  "key": "silo_number",
+                  "value": "{{silo}}"
+                }
+              ]
+            },
+            "description": "cable_N_level_i / cable_N_color_i for every cable."
+          }
+        },
+        {
+          "name": "Latest – silo group",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is '+pm.response.code, function(){ pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test('answer is a JSON array', function(){ pm.expect(pm.response.json()).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/readings/avg/latest/by-silo-group-id?silo_group_id=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "readings",
+                "avg",
+                "latest",
+                "by-silo-group-id"
+              ],
+              "query": [
+                {
+                  "key": "silo_group_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        {
+          "name": "History – silo average",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is '+pm.response.code, function(){ pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test('answer is a JSON array', function(){ pm.expect(pm.response.json()).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/readings/avg/by-silo-number?silo_number={{silo}}&start={{start}}&end={{end}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "readings",
+                "avg",
+                "by-silo-number"
+              ],
+              "query": [
+                {
+                  "key": "silo_number",
+                  "value": "{{silo}}"
+                },
+                {
+                  "key": "start",
+                  "value": "{{start}}"
+                },
+                {
+                  "key": "end",
+                  "value": "{{end}}"
+                }
+              ]
+            },
+            "description": "One row per hour bucket (hour_start)."
+          }
+        },
+        {
+          "name": "History – max per silo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is '+pm.response.code, function(){ pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test('answer is a JSON array', function(){ pm.expect(pm.response.json()).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/readings/avg/max/by-silo-number?silo_number={{silo}}&start={{start}}&end={{end}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "readings",
+                "avg",
+                "max",
+                "by-silo-number"
+              ],
+              "query": [
+                {
+                  "key": "silo_number",
+                  "value": "{{silo}}"
+                },
+                {
+                  "key": "start",
+                  "value": "{{start}}"
+                },
+                {
+                  "key": "end",
+                  "value": "{{end}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "History – invalid date (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is '+pm.response.code, function(){ pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/readings/avg/by-silo-number?silo_number={{silo}}&start=not-a-date",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "readings",
+                "avg",
+                "by-silo-number"
+              ],
+              "query": [
+                {
+                  "key": "silo_number",
+                  "value": "{{silo}}"
+                },
+                {
+                  "key": "start",
+                  "value": "not-a-date"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Alerts",
+      "item": [
+        {
+          "name": "Active alerts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is '+pm.response.code, function(){ pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test('answer is a JSON array', function(){ pm.expect(pm.response.json()).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/alerts/active",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "alerts",
+                "active"
+              ],
+              "query": []
+            },
+            "description": "Original array format: levels at the alert time, alert_type warn/critical/disconnect, affected_levels (0-based), active_since."
+          }
+        },
+        {
+          "name": "Active alerts – 6 h window",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is '+pm.response.code, function(){ pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test('answer is a JSON array', function(){ pm.expect(pm.response.json()).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/alerts/active?window_hours=6",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "alerts",
+                "active"
+              ],
+              "query": [
+                {
+                  "key": "window_hours",
+                  "value": "6"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fill level",
+      "item": [
+        {
+          "name": "Fill estimate by silo number",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is '+pm.response.code, function(){ pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test('answer is a JSON array', function(){ pm.expect(pm.response.json()).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/silos/level-estimate/by-number?silo_number={{silo}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "silos",
+                "level-estimate",
+                "by-number"
+              ],
+              "query": [
+                {
+                  "key": "silo_number",
+                  "value": "{{silo}}"
+                }
+              ]
+            },
+            "description": "k-means (k=2) on the latest profile: fill_percent 0..100."
+          }
+        },
+        {
+          "name": "Fill estimate – all silos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is '+pm.response.code, function(){ pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test('answer is a JSON array', function(){ pm.expect(pm.response.json()).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/silos/level-estimate/by-number",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "silos",
+                "level-estimate",
+                "by-number"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Environment",
+      "item": [
+        {
+          "name": "Latest environment temperatures",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is '+pm.response.code, function(){ pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test('answer is a JSON array', function(){ pm.expect(pm.response.json()).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/env_temp",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "env_temp"
+              ],
+              "query": []
+            },
+            "description": "[{slave_id, temperature_c, timestamp}] — 21 inside, 22 outside. [] when there are no readings."
+          }
+        },
+        {
+          "name": "Environment history",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is '+pm.response.code, function(){ pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "pm.test('answer is a JSON array', function(){ pm.expect(pm.response.json()).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/env_temp/history?slave_id=21&start={{start}}&end={{end}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "env_temp",
+                "history"
+              ],
+              "query": [
+                {
+                  "key": "slave_id",
+                  "value": "21"
+                },
+                {
+                  "key": "start",
+                  "value": "{{start}}"
+                },
+                {
+                  "key": "end",
+                  "value": "{{end}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "SMS",
+      "item": [
+        {
+          "name": "Send SMS",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is '+pm.response.code, function(){ pm.expect(pm.response.code).to.be.oneOf([200, 503, 502]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/sms",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sms"
+              ],
+              "query": []
+            },
+            "description": "Forwarded to SMS_GATEWAY_URL. 503 when no gateway is configured.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"+962790000000\",\n  \"message\": \"Test from Irbid Silos\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GSM gateway health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is '+pm.response.code, function(){ pm.expect(pm.response.code).to.be.oneOf([200, 502, 503]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/sms/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sms",
+                "health"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "SMS receivers (login token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is '+pm.response.code, function(){ pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/sms/receivers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sms",
+                "receivers"
+              ]
+            }
+          }
+        },
+        {
+          "name": "SMS receivers without token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is '+pm.response.code, function(){ pm.expect(pm.response.code).to.be.oneOf([401]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/sms/receivers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sms",
+                "receivers"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Silos",
+      "item": [
+        {
+          "name": "All silos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is '+pm.response.code, function(){ pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/silos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "silos"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Silo by number",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is '+pm.response.code, function(){ pm.expect(pm.response.code).to.be.oneOf([200, 404]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/silos/number/{{silo}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "silos",
+                "number",
+                "{{silo}}"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Accounts (admin token)",
+      "item": [
+        {
+          "name": "List users",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is '+pm.response.code, function(){ pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ],
+              "query": []
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List users without token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is '+pm.response.code, function(){ pm.expect(pm.response.code).to.be.oneOf([401]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ],
+              "query": []
+            },
+            "description": ""
+          }
+        }
+      ]
+    }
+  ]
+}

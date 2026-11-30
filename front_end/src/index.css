@@ -1,0 +1,297 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Irbid Silos design tokens. Values are "R G B" so Tailwind opacity modifiers work. */
+@layer base {
+  :root {
+    --bg: 241 244 248;
+    --surface: 255 255 255;
+    --raised: 246 248 251;
+    --line: 220 226 235;
+    --ink: 14 22 38;
+    --ink-2: 64 78 101;
+    --ink-3: 112 126 148;
+    --accent: 13 148 136;
+    --gold: 176 128 36;
+
+    --ok: 31 170 96;
+    --warn: 214 150 24;
+    --crit: 220 48 78;
+    --off: 107 122 144;
+    --pending: 168 146 102;
+    color-scheme: light;
+  }
+
+  .dark {
+    --bg: 7 12 22;
+    --surface: 13 20 34;
+    --raised: 19 28 46;
+    --line: 34 47 71;
+    --ink: 231 237 246;
+    --ink-2: 162 176 198;
+    --ink-3: 110 125 150;
+    --accent: 45 212 191;
+    --gold: 227 181 91;
+
+    --ok: 47 191 113;
+    --warn: 242 177 52;
+    --crit: 239 69 98;
+    --off: 107 122 144;
+    --pending: 205 185 143;
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    @apply bg-bg font-sans text-ink antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+
+  ::selection {
+    background: rgb(var(--accent) / 0.3);
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--accent));
+    outline-offset: 2px;
+  }
+
+  input[type='number']::-webkit-inner-spin-button {
+    opacity: 0.4;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply rounded-2xl border border-line/70 bg-surface/85 shadow-card backdrop-blur-md;
+  }
+  .label-caps {
+    @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .field {
+    @apply h-10 w-full rounded-xl border border-line bg-raised/70 px-3 text-sm text-ink outline-none transition placeholder:text-ink-3 focus:border-accent/70 focus:ring-2 focus:ring-accent/25;
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--line)) transparent;
+  }
+}
+
+/* Backdrop: engineering grid + soft glows */
+.app-backdrop {
+  background-image:
+    radial-gradient(60rem 40rem at 85% -10%, rgb(var(--accent) / 0.1), transparent 60%),
+    radial-gradient(50rem 30rem at -10% 110%, rgb(var(--gold) / 0.08), transparent 60%),
+    linear-gradient(rgb(var(--line) / 0.35) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--line) / 0.35) 1px, transparent 1px);
+  background-size:
+    auto,
+    auto,
+    36px 36px,
+    36px 36px;
+  mask-image: linear-gradient(to bottom, black 0%, black 70%, transparent 100%);
+}
+
+/* ---------- Ambient motion ---------- */
+.aurora {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(80px);
+  opacity: 0.55;
+  will-change: transform;
+}
+.aurora-a { width: 46rem; height: 30rem; top: -14rem; right: -10rem; background: rgb(var(--accent) / 0.16); animation: aurora-a 26s ease-in-out infinite alternate; }
+.aurora-b { width: 40rem; height: 26rem; bottom: -14rem; left: -12rem; background: rgb(var(--gold) / 0.12); animation: aurora-b 32s ease-in-out infinite alternate; }
+.aurora-c { width: 28rem; height: 20rem; top: 40%; left: 45%; background: rgb(var(--accent) / 0.07); animation: aurora-c 38s ease-in-out infinite alternate; }
+@keyframes aurora-a { to { transform: translate3d(-18rem, 10rem, 0) scale(1.15); } }
+@keyframes aurora-b { to { transform: translate3d(22rem, -8rem, 0) scale(1.2); } }
+@keyframes aurora-c { 0% { transform: translate3d(-10rem, -6rem, 0) scale(0.9); } 100% { transform: translate3d(12rem, 8rem, 0) scale(1.1); } }
+
+/* Grain dust slowly rising through the page */
+.grain-dot {
+  position: absolute;
+  bottom: -10px;
+  border-radius: 9999px;
+  background: rgb(var(--gold) / 0.55);
+  box-shadow: 0 0 6px rgb(var(--gold) / 0.5);
+  animation: grain-rise linear infinite;
+  will-change: transform, opacity;
+}
+@keyframes grain-rise {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  10% { opacity: 0.7; }
+  90% { opacity: 0.5; }
+  100% { transform: translate3d(var(--dx, 30px), -105vh, 0); opacity: 0; }
+}
+
+/* Radar line sweeping across the silo map */
+.map-scan {
+  position: absolute;
+  inset-block: 0;
+  width: 22%;
+  left: -22%;
+  background: linear-gradient(90deg, transparent, rgb(var(--accent) / 0.10) 70%, rgb(var(--accent) / 0.35) 98%, transparent);
+  animation: map-scan 7s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+@keyframes map-scan { 0% { left: -22%; } 70%, 100% { left: 100%; } }
+
+/* Text with a slow moving sheen */
+.text-sheen {
+  background: linear-gradient(100deg, rgb(var(--ink)) 0%, rgb(var(--ink)) 40%, rgb(var(--accent)) 50%, rgb(var(--ink)) 60%, rgb(var(--ink)) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: text-sheen 6s ease-in-out infinite;
+}
+@keyframes text-sheen { 0% { background-position: 100% 0; } 60%, 100% { background-position: 0% 0; } }
+
+/* Panels lift a little under the pointer */
+.panel { transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s ease, border-color 0.35s ease; }
+.panel-hover:hover { transform: translateY(-2px); border-color: rgb(var(--accent) / 0.35); box-shadow: 0 18px 40px -24px rgb(var(--accent) / 0.55); }
+
+/* Warning silos breathe softly */
+@keyframes warn-breathe { 0%, 100% { box-shadow: 0 0 0 0 rgb(242 177 52 / 0); } 50% { box-shadow: 0 0 14px 2px rgb(242 177 52 / 0.45); } }
+.warn-breathe { animation: warn-breathe 2.8s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora, .grain-dot, .map-scan, .text-sheen, .warn-breathe { animation: none !important; }
+  .grain-dot, .map-scan { display: none; }
+  .text-sheen { color: rgb(var(--ink)); background: none; }
+}
+
+/* Reading head: rotating sweep around the silo being read */
+.sweep-ring {
+  background: conic-gradient(from 0deg, rgb(var(--accent)) 0deg, rgb(var(--accent) / 0) 110deg, rgb(var(--accent) / 0) 250deg, rgb(var(--accent)) 360deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+}
+
+.shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.22), transparent);
+  animation: shimmer 1.8s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white !important;
+    color: black !important;
+  }
+  .panel {
+    box-shadow: none !important;
+    border-color: #ccc !important;
+    backdrop-filter: none !important;
+    background: white !important;
+  }
+  .print-full {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sweep,
+  .shimmer::after {
+    animation: none !important;
+  }
+}
+
+/* Settings → Appearance */
+html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+html.reduce-motion .grain-dot, html.reduce-motion .map-scan { display: none; }
+html.compact .space-y-5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem; }
+html.compact .gap-5 { gap: 0.75rem; }
+html.compact .panel > div { --tw-space-y-reverse: 0; }
+
+/* Silo loading: grain fills the silo from the bottom while a light runs around its edge */
+@property --silo-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+.silo-loading {
+  overflow: hidden;
+  isolation: isolate;
+}
+.silo-loading-fill {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 30% 0, rgb(255 255 255 / 0.55) 0 1.2px, transparent 1.6px) 0 0 / 7px 6px,
+    linear-gradient(to top, rgb(214 176 96 / 0.85), rgb(214 176 96 / 0.35) 85%, rgb(255 240 200 / 0.9) 100%);
+  transform-origin: bottom;
+  animation: silo-fill 1.8s cubic-bezier(0.55, 0, 0.35, 1) infinite;
+  animation-delay: var(--silo-delay, 0s);
+}
+.silo-loading-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(from var(--silo-angle), transparent 0deg 200deg, rgb(var(--accent) / 0.9) 300deg, #fff 355deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: silo-ring 1.2s linear infinite;
+  animation-delay: var(--silo-delay, 0s);
+}
+.silo-loading.is-reading .silo-loading-fill {
+  animation-duration: 1.3s;
+  background:
+    radial-gradient(circle at 30% 0, rgb(255 255 255 / 0.6) 0 1.2px, transparent 1.6px) 0 0 / 7px 6px,
+    linear-gradient(to top, rgb(var(--accent) / 0.85), rgb(var(--accent) / 0.35) 85%, rgb(255 255 255 / 0.9) 100%);
+}
+.silo-loading.is-reading .silo-loading-ring {
+  padding: 2.5px;
+  animation-duration: 0.9s;
+}
+@keyframes silo-fill {
+  0% { transform: scaleY(0); opacity: 0.9; }
+  65% { transform: scaleY(1); opacity: 0.9; }
+  100% { transform: scaleY(1); opacity: 0; }
+}
+@keyframes silo-ring {
+  to { --silo-angle: 360deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .silo-loading { display: none; }
+}
+html.reduce-motion .silo-loading { display: none; }
+
+/* Sideways-scrolling silo map on phones */
+.map-scroll {
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+  mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+}

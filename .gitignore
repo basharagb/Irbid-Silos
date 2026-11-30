@@ -1,0 +1,29 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+
+# Secrets and machine-specific settings — never committed
+.env
+.env.*
+!.env.example
+!front_end/.env.demo
+.claude/
+
+# Backend: local helpers, old copies and notes that are not part of the app
+# (several of them contain local logins)
+backend/replica-backend-node-js/old_back/
+backend/replica-backend-node-js/scratchpad.md
+backend/replica-backend-node-js/debug_login.js
+backend/replica-backend-node-js/test_password.js
+backend/replica-backend-node-js/test_user_repo.js
+backend/replica-backend-node-js/create_test_users.js
+backend/replica-backend-node-js/update_passwords.js
+backend/replica-backend-node-js/check_users.js
+backend/replica-backend-node-js/check_users_table.js
+backend/replica-backend-node-js/test_enhanced_api.sh
+backend/replica-backend-node-js/test_all_endpoints.sh
+backend/replica-backend-node-js/Linux.postman_collection.json
+backend/replica-backend-node-js/postman_collections/Industrial_Silo_API_Unified.postman_collection.json

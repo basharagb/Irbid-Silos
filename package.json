@@ -1,0 +1,14 @@
+{
+  "name": "irbid-silos",
+  "private": true,
+  "description": "Irbid Silos — backend API + frontend. `npm run dev` starts both.",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:backend": "npm --prefix backend/replica-backend-node-js run dev",
+    "dev:frontend": "npm --prefix front_end run dev",
+    "setup": "npm --prefix backend/replica-backend-node-js run setup",
+    "install:all": "npm --prefix backend/replica-backend-node-js install && npm --prefix front_end install",
+    "build": "npm --prefix front_end run build",
+    "test": "npm --prefix backend/replica-backend-node-js test && npm --prefix front_end test"
+  }
+}

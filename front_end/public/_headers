@@ -1,0 +1,8 @@
+# Static hosting (Netlify-style). The HTML shell must never be cached so a new
+# build is picked up immediately; hashed assets can be cached forever.
+/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+/
+  Cache-Control: no-cache, no-store, must-revalidate
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

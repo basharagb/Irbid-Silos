@@ -1,0 +1,13 @@
+{
+  "name": "irbid-silos-backend",
+  "private": true,
+  "description": "Runs the API in replica-backend-node-js/ (so `npm run dev` works from backend/)",
+  "scripts": {
+    "dev": "npm --prefix replica-backend-node-js run dev",
+    "start": "npm --prefix replica-backend-node-js start",
+    "setup": "npm --prefix replica-backend-node-js run setup",
+    "user": "npm --prefix replica-backend-node-js run user --",
+    "test": "npm --prefix replica-backend-node-js test",
+    "postinstall": "npm --prefix replica-backend-node-js install"
+  }
+}

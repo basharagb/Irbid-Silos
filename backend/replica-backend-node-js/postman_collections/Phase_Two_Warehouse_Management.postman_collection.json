@@ -1,0 +1,605 @@
+{
+	"info": {
+		"_postman_id": "warehouse-phase-two-collection",
+		"name": "Phase Two: Warehouse Management System",
+		"description": "Complete API collection for Phase Two Warehouse Management System - 20 APIs total\n\n🏭 **Database**: http://localhost/phpmyadmin/index.php?route=/database/structure&db=silos\n\n📦 **Material Types APIs**: 5 endpoints\n🏭 **Warehouse Silos APIs**: 4 endpoints  \n🚛 **Shipments APIs**: 8 endpoints\n📊 **Analytics APIs**: 3 endpoints\n\n**Base URL**: http://localhost:3000\n**Database**: Real MySQL 'silos' database (NOT development)",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "📦 Material Types APIs",
+			"item": [
+				{
+					"name": "Get All Materials",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/warehouse/materials?with_inventory=true",
+							"host": ["{{base_url}}"],
+							"path": ["warehouse", "materials"],
+							"query": [
+								{
+									"key": "with_inventory",
+									"value": "true",
+									"description": "Include inventory count for each material"
+								},
+								{
+									"key": "include_inactive",
+									"value": "false",
+									"description": "Include inactive materials",
+									"disabled": true
+								}
+							]
+						},
+						"description": "جلب قائمة المواد المخزنة\nGet all material types with optional inventory counts"
+					}
+				},
+				{
+					"name": "Create New Material",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Premium Rice\",\n  \"name_ar\": \"أرز فاخر\",\n  \"description\": \"High quality rice grains for export\",\n  \"color_code\": \"#F5F5DC\",\n  \"density\": 0.750,\n  \"unit\": \"tons\",\n  \"notes\": \"Premium quality rice imported from Thailand\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/warehouse/materials",
+							"host": ["{{base_url}}"],
+							"path": ["warehouse", "materials"]
+						},
+						"description": "إنشاء نوع مادة جديد\nCreate a new material type"
+					}
+				},
+				{
+					"name": "Update Material",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"notes\": \"Updated material notes - tested quality A+\",\n  \"density\": 0.785\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/warehouse/materials/1",
+							"host": ["{{base_url}}"],
+							"path": ["warehouse", "materials", "1"]
+						},
+						"description": "تعديل نوع مادة موجود\nUpdate existing material type"
+					}
+				},
+				{
+					"name": "Delete Material",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/warehouse/materials/999",
+							"host": ["{{base_url}}"],
+							"path": ["warehouse", "materials", "999"]
+						},
+						"description": "حذف نوع مادة (soft delete)\nDelete material type (soft delete)"
+					}
+				},
+				{
+					"name": "Get Materials in Silo",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/warehouse/materials/1",
+							"host": ["{{base_url}}"],
+							"path": ["warehouse", "materials", "1"]
+						},
+						"description": "جلب المواد المخزنة في صومعة معينة\nGet all materials stored in a specific silo"
+					}
+				}
+			],
+			"description": "Material Types management APIs - 5 endpoints"
+		},
+		{
+			"name": "🏭 Warehouse Silos APIs",
+			"item": [
+				{
+					"name": "Get All Warehouse Silos",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/warehouse/silos?min_quantity=10",
+							"host": ["{{base_url}}"],
+							"path": ["warehouse", "silos"],
+							"query": [
+								{
+									"key": "silo_id",
+									"value": "1",
+									"description": "Filter by specific silo ID",
+									"disabled": true
+								},
+								{
+									"key": "material_type_id",
+									"value": "1",
+									"description": "Filter by material type",
+									"disabled": true
+								},
+								{
+									"key": "min_quantity",
+									"value": "10",
+									"description": "Minimum quantity filter"
+								},
+								{
+									"key": "expiring_soon",
+									"value": "30",
+									"description": "Show items expiring within X days",
+									"disabled": true
+								}
+							]
+						},
+						"description": "عرض الصوامع مع المخزون\nGet all warehouse silos with their inventory"
+					}
+				},
+				{
+					"name": "Search Silos by Material (تحتوي قمح)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/warehouse/silos/search?material_name_ar=قمح",
+							"host": ["{{base_url}}"],
+							"path": ["warehouse", "silos", "search"],
+							"query": [
+								{
+									"key": "material_name",
+									"value": "wheat",
+									"description": "Search by English material name",
+									"disabled": true
+								},
+								{
+									"key": "material_name_ar",
+									"value": "قمح",
+									"description": "البحث عن الصوامع التي تحتوي قمح"
+								}
+							]
+						},
+						"description": "البحث عن الصوامع حسب نوع المادة\nأمثلة: تحتوي قمح، تحتوي شعير، تحتوي ذرة\nSearch silos by material type (which silos contain wheat, barley, etc.)"
+					}
+				},
+				{
+					"name": "Search Silos by Material (تحتوي شعير)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/warehouse/silos/search?material_name_ar=شعير",
+							"host": ["{{base_url}}"],
+							"path": ["warehouse", "silos", "search"],
+							"query": [
+								{
+									"key": "material_name_ar",
+									"value": "شعير",
+									"description": "البحث عن الصوامع التي تحتوي شعير"
+								}
+							]
+						},
+						"description": "البحث عن الصوامع التي تحتوي شعير\nSearch for silos containing barley"
+					}
+				},
+				{
+					"name": "Get Specific Silo Inventory",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/warehouse/silo/1",
+							"host": ["{{base_url}}"],
+							"path": ["warehouse", "silo", "1"]
+						},
+						"description": "تفاصيل مخزون صومعة معينة\nGet detailed inventory for a specific silo"
+					}
+				},
+				{
+					"name": "Update Silo Notes",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"notes\": \"تم فحص الصومعة وهي في حالة ممتازة - آخر صيانة 2025-10-20\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/warehouse/silo/1",
+							"host": ["{{base_url}}"],
+							"path": ["warehouse", "silo", "1"]
+						},
+						"description": "تحديث ملاحظات الصومعة\nUpdate silo maintenance notes"
+					}
+				}
+			],
+			"description": "Warehouse Silos management APIs - 4 endpoints"
+		},
+		{
+			"name": "🚛 Shipments APIs",
+			"item": [
+				{
+					"name": "Get All Shipments",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/warehouse/shipments?page=1&limit=10&type=INCOMING",
+							"host": ["{{base_url}}"],
+							"path": ["warehouse", "shipments"],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "limit",
+									"value": "10"
+								},
+								{
+									"key": "type",
+									"value": "INCOMING",
+									"description": "INCOMING or OUTGOING"
+								},
+								{
+									"key": "status",
+									"value": "SCHEDULED",
+									"description": "SCHEDULED, IN_PROGRESS, COMPLETED, etc.",
+									"disabled": true
+								},
+								{
+									"key": "date_from",
+									"value": "2025-10-01",
+									"description": "Start date filter",
+									"disabled": true
+								},
+								{
+									"key": "date_to",
+									"value": "2025-10-31",
+									"description": "End date filter",
+									"disabled": true
+								}
+							]
+						},
+						"description": "عرض جميع الشحنات مع التصفية والتصفح\nGet all shipments with filtering and pagination"
+					}
+				},
+				{
+					"name": "Search Shipments",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/warehouse/shipments/search?truck_plate=ABC-123&status=SCHEDULED",
+							"host": ["{{base_url}}"],
+							"path": ["warehouse", "shipments", "search"],
+							"query": [
+								{
+									"key": "type",
+									"value": "INCOMING",
+									"description": "INCOMING or OUTGOING",
+									"disabled": true
+								},
+								{
+									"key": "status",
+									"value": "SCHEDULED",
+									"description": "Shipment status"
+								},
+								{
+									"key": "truck_plate",
+									"value": "ABC-123",
+									"description": "Search by truck plate number"
+								},
+								{
+									"key": "driver_name",
+									"value": "أحمد محمد",
+									"description": "Search by driver name",
+									"disabled": true
+								},
+								{
+									"key": "supplier_customer",
+									"value": "شركة الحبوب",
+									"description": "Search by supplier/customer",
+									"disabled": true
+								},
+								{
+									"key": "reference_number",
+									"value": "IN-123456-001",
+									"description": "Search by reference number",
+									"disabled": true
+								}
+							]
+						},
+						"description": "البحث في الشحنات حسب معايير متعددة\nSearch shipments by various criteria"
+					}
+				},
+				{
+					"name": "Get Incoming Shipments Only",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/warehouse/shipments/incoming?page=1&limit=20",
+							"host": ["{{base_url}}"],
+							"path": ["warehouse", "shipments", "incoming"],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "limit",
+									"value": "20"
+								},
+								{
+									"key": "status",
+									"value": "SCHEDULED",
+									"description": "Filter by status",
+									"disabled": true
+								}
+							]
+						},
+						"description": "عرض الشحنات الواردة فقط\nGet only incoming shipments"
+					}
+				},
+				{
+					"name": "Get Outgoing Shipments Only",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/warehouse/shipments/outgoing?page=1&limit=20",
+							"host": ["{{base_url}}"],
+							"path": ["warehouse", "shipments", "outgoing"],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "limit",
+									"value": "20"
+								}
+							]
+						},
+						"description": "عرض الشحنات الصادرة فقط\nGet only outgoing shipments"
+					}
+				},
+				{
+					"name": "Create Incoming Shipment (2 طن قمح بعد يومين)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"material_type_id\": 1,\n  \"quantity\": 2.0,\n  \"scheduled_date\": \"2025-10-24T10:00:00\",\n  \"truck_plate\": \"ABC-123\",\n  \"driver_name\": \"أحمد محمد علي\",\n  \"driver_phone\": \"+962791234567\",\n  \"supplier\": \"شركة الحبوب الذهبية\",\n  \"notes\": \"شحنة قمح عالي الجودة - 2 طن كما هو مخطط بعد يومين\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/warehouse/silo/1/incoming",
+							"host": ["{{base_url}}"],
+							"path": ["warehouse", "silo", "1", "incoming"]
+						},
+						"description": "تسجيل شحنة قادمة - مثال: 2 طن قمح بعد يومين\nCreate incoming shipment - example: 2 tons wheat arriving in 2 days"
+					}
+				},
+				{
+					"name": "Create Outgoing Shipment",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"material_type_id\": 1,\n  \"quantity\": 15.0,\n  \"scheduled_date\": \"2025-10-26T14:00:00\",\n  \"truck_plate\": \"XYZ-789\",\n  \"driver_name\": \"محمد علي أحمد\",\n  \"driver_phone\": \"+962799876543\",\n  \"customer\": \"مطاحن الشرق الأوسط\",\n  \"notes\": \"شحنة قمح للعميل الرئيسي - جودة ممتازة\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/warehouse/silo/1/outgoing",
+							"host": ["{{base_url}}"],
+							"path": ["warehouse", "silo", "1", "outgoing"]
+						},
+						"description": "تسجيل شحنة صادرة\nCreate outgoing shipment"
+					}
+				},
+				{
+					"name": "Confirm Shipment Completion",
+					"request": {
+						"method": "PATCH",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/warehouse/shipment/1/confirm",
+							"host": ["{{base_url}}"],
+							"path": ["warehouse", "shipment", "1", "confirm"]
+						},
+						"description": "تأكيد إتمام الشحنة مع رمز التأكيد\nConfirm shipment completion with confirmation code"
+					}
+				},
+				{
+					"name": "Cancel Shipment",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"تأخير في وصول الشاحنة بسبب الطقس السيء\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/warehouse/shipment/999",
+							"host": ["{{base_url}}"],
+							"path": ["warehouse", "shipment", "999"]
+						},
+						"description": "إلغاء شحنة مع تحديد السبب\nCancel shipment with reason"
+					}
+				}
+			],
+			"description": "Shipments management APIs - 8 endpoints"
+		},
+		{
+			"name": "📊 Analytics APIs",
+			"item": [
+				{
+					"name": "Fill Level Analytics",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/warehouse/analytics/fill-level",
+							"host": ["{{base_url}}"],
+							"path": ["warehouse", "analytics", "fill-level"]
+						},
+						"description": "تحليل مستويات امتلاء الصوامع\nAnalyze fill levels for all silos with utilization percentages"
+					}
+				},
+				{
+					"name": "Inventory Prediction",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/warehouse/analytics/prediction?days=30",
+							"host": ["{{base_url}}"],
+							"path": ["warehouse", "analytics", "prediction"],
+							"query": [
+								{
+									"key": "days",
+									"value": "30",
+									"description": "Number of days to predict ahead"
+								}
+							]
+						},
+						"description": "توقع المخزون للأيام القادمة بناءً على الشحنات المجدولة\nPredict inventory levels based on scheduled shipments"
+					}
+				},
+				{
+					"name": "Shipment Analytics",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/warehouse/analytics/shipments?date_from=2025-10-01&date_to=2025-10-31",
+							"host": ["{{base_url}}"],
+							"path": ["warehouse", "analytics", "shipments"],
+							"query": [
+								{
+									"key": "date_from",
+									"value": "2025-10-01",
+									"description": "Start date for analytics"
+								},
+								{
+									"key": "date_to",
+									"value": "2025-10-31",
+									"description": "End date for analytics"
+								}
+							]
+						},
+						"description": "تحليل أداء الشحنات وتقارير الإنجاز\nAnalyze shipment performance and completion rates"
+					}
+				}
+			],
+			"description": "Analytics and reporting APIs - 3 endpoints"
+		},
+		{
+			"name": "📈 Additional APIs",
+			"item": [
+				{
+					"name": "Warehouse Summary",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/warehouse/summary",
+							"host": ["{{base_url}}"],
+							"path": ["warehouse", "summary"]
+						},
+						"description": "ملخص إحصائيات المستودع\nGet warehouse summary statistics"
+					}
+				}
+			],
+			"description": "Additional warehouse APIs"
+		},
+		{
+			"name": "🧪 Test & Debug APIs",
+			"item": [
+				{
+					"name": "Test Warehouse Connection",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/warehouse/test",
+							"host": ["{{base_url}}"],
+							"path": ["warehouse", "test"]
+						},
+						"description": "اختبار اتصال المستودع وقاعدة البيانات\nTest warehouse connection and database"
+					}
+				},
+				{
+					"name": "Test Materials Setup",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/warehouse/test/materials",
+							"host": ["{{base_url}}"],
+							"path": ["warehouse", "test", "materials"]
+						},
+						"description": "اختبار إعداد جدول المواد وإدراج بيانات تجريبية\nTest materials table setup and insert sample data"
+					}
+				}
+			],
+			"description": "Test and debugging APIs for Phase Two"
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:3000",
+			"description": "Base URL for the API - Production server using real MySQL database"
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Set base URL if not already set",
+					"if (!pm.variables.get('base_url')) {",
+					"    pm.variables.set('base_url', 'http://localhost:3000');",
+					"}"
+				]
+			}
+		}
+	]
+}
