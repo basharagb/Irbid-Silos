@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -13,14 +13,14 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <meta name="description" content="Irbid Silos – live grain temperature monitoring" />
-    <meta name="theme-color" content="#080d18" />
+    <meta name="theme-color" content="#f1f4f8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Irbid Silos · Monitoring</title>
     <script>
       // Apply the saved theme before first paint to avoid a flash.
       try {
-        var t = JSON.parse(localStorage.getItem('irbid-silos:theme') || '"dark"');
-        document.documentElement.classList.toggle('dark', t !== 'light');
+        var t = JSON.parse(localStorage.getItem('irbid-silos:theme') || '"light"');
+        document.documentElement.classList.toggle('dark', t === 'dark');
       } catch (e) {}
     </script>
   </head>

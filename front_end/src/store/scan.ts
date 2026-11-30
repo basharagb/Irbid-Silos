@@ -108,7 +108,10 @@ let pausedFrom: 'running' | 'retrying' = 'running';
 
 function persist() {
   const st = s();
-  if (st.fast) return; // IT fast runs are not resumed after a reload
+  if (st.fast) {
+    storage.remove('scan'); // IT fast runs are not resumed after a reload
+    return;
+  }
   if (st.phase !== 'running' && st.phase !== 'retrying' && st.phase !== 'paused') {
     storage.remove('scan');
     return;
@@ -132,12 +135,15 @@ async function runMain(id: number) {
     const silo = ALL_SILOS[st.index];
     const windowMs = st.fast ? TIMING.fastReadMs : TIMING.autoReadMs;
     scan.set({ readingSilo: silo, windowStartedAt: Date.now(), windowMs });
-    const reading = await silos.refresh(silo, 3, 1000);
+    // The window starts with the request, so a silo takes exactly windowMs (2 s in fast mode),
+    // not windowMs plus the time the API needs to answer
+    const windowDone = wait(windowMs, id);
+    const reading = await silos.refresh(silo, st.fast ? 1 : 3, st.fast ? 0 : 1000);
     if (id !== runId) return;
     if (reading && needsRetry(reading) && !s().disconnected.includes(silo)) {
       scan.set(p => ({ disconnected: [...p.disconnected, silo] }));
     }
-    if (!(await wait(windowMs, id))) return;
+    if (!(await windowDone)) return;
     scan.set(p => ({ index: p.index + 1, lastCompleted: silo }));
     persist();
   }
@@ -158,10 +164,11 @@ async function runRetries(id: number) {
     for (let i = 0; i < list.length; i++) {
       const silo = list[i];
       scan.set({ readingSilo: silo, retryPosition: i, windowStartedAt: Date.now(), windowMs });
-      const reading = await silos.refresh(silo, 2, 500);
+      const windowDone = wait(windowMs, id);
+      const reading = await silos.refresh(silo, s().fast ? 1 : 2, s().fast ? 0 : 500);
       if (id !== runId) return;
       if (!reading || needsRetry(reading)) still.push(silo);
-      if (!(await wait(windowMs, id))) return;
+      if (!(await windowDone)) return;
       scan.set({ lastCompleted: silo });
     }
     scan.set({ disconnected: still, readingSilo: null, windowStartedAt: null });
@@ -252,6 +259,18 @@ export const scanEngine = {
     cancelRun();
     scan.set({ phase: 'paused', readingSilo: null, windowStartedAt: null });
     persist();
+  },
+
+  /**
+   * Switch between normal (24 s) and IT fast (2 s per silo) speed. A run in progress keeps its
+   * position and continues at the new speed from the silo it is on.
+   */
+  setFast(fast: boolean) {
+    const st = s();
+    if (st.fast === fast) return;
+    scan.set({ fast });
+    if (st.phase === 'running' || st.phase === 'retrying') launch(st.phase);
+    else persist();
   },
 
   /** Drop the current/paused run and start again from the first silo. */

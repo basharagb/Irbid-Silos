@@ -47,7 +47,7 @@ export function AppShell() {
 
       {/* Desktop sidebar */}
       <motion.aside
-        animate={{ width: collapsed ? 84 : 264 }}
+        animate={{ width: collapsed ? 84 : 227 }}
         transition={{ type: 'spring', stiffness: 260, damping: 30 }}
         className="no-print fixed inset-y-0 left-0 z-40 hidden border-r border-line/60 bg-surface/80 backdrop-blur-xl lg:block"
       >
@@ -77,7 +77,7 @@ export function AppShell() {
         )}
       </AnimatePresence>
 
-      <main className={cn('print-full relative pb-[calc(5.5rem+env(safe-area-inset-bottom))] transition-[padding] duration-300 ease-out lg:pb-0', collapsed ? 'lg:pl-[84px]' : 'lg:pl-[264px]')}>
+      <main className={cn('print-full relative pb-[calc(5.5rem+env(safe-area-inset-bottom))] transition-[padding] duration-300 ease-out lg:pb-0', collapsed ? 'lg:pl-[84px]' : 'lg:pl-[227px]')}>
         <div className="mx-auto max-w-[1680px] px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
           <DemoBanner />
           <AnimatePresence mode="wait">
@@ -164,9 +164,9 @@ function SidebarContent({ collapsed, onToggle }: { collapsed: boolean; onToggle?
 
   return (
     <div className="flex h-full flex-col">
-      <div className={cn('flex items-center gap-3 px-5 pb-4 pt-5', collapsed && 'justify-center px-0')}>
-        <BrandMark size={42} />
-        {!collapsed && <BrandTitle />}
+      <div className={cn('flex items-center gap-2.5 px-4 pb-4 pt-5', collapsed && 'justify-center px-0')}>
+        <BrandMark size={38} />
+        {!collapsed && <BrandTitle compact />}
       </div>
 
       <nav className="mt-2 flex-1 space-y-1 px-3">

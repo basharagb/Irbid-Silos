@@ -58,15 +58,15 @@ On site, the same app talks to the live API, and every value comes straight from
 | | Feature | Details |
 |---|---|---|
 | 🗺️ | **Silo map** | All 150 silos (round + interstice) in their real layout, Block A (1–55) and Block B (101–195), colored by status: normal, warning, critical, disconnected, awaiting reading. |
-| 🔄 | **Automatic run** | Starts by itself after sign-in and reads every silo in order (24 s per silo), then retries disconnected silos (up to 6 cycles). Pause or resume at any time. A paused run continues at the same silo, even after a page reload. |
+| 🔄 | **Automatic run** | Starts by itself after sign-in and reads every silo in order (24 s per silo, or **2 s on the Fast live reading page**), then retries disconnected silos (up to 6 cycles). Pause or resume at any time. A paused run continues at the same silo, even after a page reload. |
 | 👆 | **Manual reading** | Tap any silo to get its latest reading from the API immediately. |
 | 🔍 | **Silo inspector** | Sensors S1–S8 with temperature bars, max / average, grain fill level and when each value was measured. |
 | 🚨 | **Alerts** | Critical / warning / disconnected alerts, refreshed every 30 s, with filters, search, sound, desktop notifications and SMS to the receivers you configure. |
 | 📈 | **Reports** | Temperature graphs (up to 10 silos), single-silo report and alarm report over any period, with CSV export and print. |
-| 🔧 | **Maintenance** | Every cable's sensors per silo, manual cable test, SMS test. |
+| 🔧 | **Maintenance** | Every cable's sensors per silo (white values on solid status boxes), the silo average from its own API endpoint, manual cable test, SMS test. |
 | ⏰ | **Schedules** | Daily windows that start and stop automatic runs. |
-| 🎨 | **Look & feel** | Dark (default) and light themes (your choice is remembered), accent colors, font size, compact mode and reduced motion. |
-| 📱 | **Responsive** | Phone: bottom tab bar, swipeable zoomed map that follows the silo being read, compact counters, bottom-sheet dialogs. Tablet: the full map and touch-friendly controls. Desktop: sidebar layout. Can be installed to the home screen. |
+| 🎨 | **Look & feel** | Light (default) and dark themes (your choice is remembered), accent colors, font size, compact mode and reduced motion. Large, high-contrast silos with clear outlines, easy to read at a glance. |
+| 📱 | **Responsive** | Phone: bottom tab bar, the whole map at a glance (with a Zoom button for a swipeable close-up that follows the silo being read), compact counters, bottom-sheet dialogs. Tablet: the full map and touch-friendly controls. Desktop: sidebar layout. Can be installed to the home screen. |
 | 🧹 | **No stale data** | Readings are kept in memory only, and every request bypasses the browser cache. *Clear all caches* resets every silo to "awaiting reading" (wheat colour). |
 
 ### Status colors
@@ -99,11 +99,11 @@ On site, the same app talks to the live API, and every value comes straight from
 <table>
   <tr>
     <td width="40%"><img src="docs/screenshots/tablet-live.jpg" alt="Tablet · live readings"/></td>
-    <td width="60%"><img src="docs/screenshots/desktop-alerts.jpg" alt="Desktop · alerts"/><br/><br/><img src="docs/screenshots/desktop-live-light.jpg" alt="Desktop · light theme"/></td>
+    <td width="60%"><img src="docs/screenshots/desktop-alerts.jpg" alt="Desktop · alerts"/><br/><br/><img src="docs/screenshots/desktop-live-dark.jpg" alt="Desktop · dark theme"/></td>
   </tr>
   <tr>
     <td align="center">Tablet</td>
-    <td align="center">Desktop: alerts and light theme</td>
+    <td align="center">Desktop: alerts and dark theme</td>
   </tr>
 </table>
 
@@ -280,7 +280,9 @@ The full collection is in
 
 The timing and rules match the original site:
 
-- **Automatic run:** every silo in ascending order, **24 s** per silo (**2 s** in the IT *fast live reading* mode).
+- **Automatic run:** every silo in ascending order, **24 s** per silo. The window includes the API request, so a silo takes exactly that long.
+- **Fast scan:** on *Fast live reading* (`/fast-live-reading`) the run goes at **2 s per silo** (all 150 in about 5 minutes). A run that's already going speeds up in place, and leaving the page puts it back to 24 s.
+- **Map animation:** the radar sweep only moves while an automatic run is active. Only critical silos keep pulsing, as an alarm.
 - **Retries:** disconnected silos are read again afterwards, **12 s** per silo, up to **6 cycles**.
 - **Manual:** tapping a silo sends a new request for its latest reading (at least 3 s of reading animation).
 - **Resume:** a paused or interrupted run continues at the same silo, even after a page reload.

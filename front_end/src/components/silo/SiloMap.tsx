@@ -17,10 +17,15 @@ interface SiloMapProps {
   /** Extra hint shown in the tooltip, e.g. "Click to read". */
   actionHint?: string;
   maxScale?: number;
+  /** True while an automatic run is active: only then does the radar sweep move across the map. */
+  scanning?: boolean;
 }
 
 /** Below this the silos get too small to tap, so phones get a zoomed map that scrolls sideways. */
 const TOUCH_SCALE = 0.8;
+/** "Awaiting reading": a solid wheat colour, easy to see on light and dark backgrounds. */
+const WHEAT = '#dcc38c';
+const WHEAT_EDGE = '#a8884a';
 const PHONE_QUERY = '(max-width: 767px)';
 
 /** True on phone-sized screens (desktops and tablets always see the whole map). */
@@ -35,11 +40,12 @@ function usePhone() {
   return phone;
 }
 
-export function SiloMap({ selected, reading, onSelect, actionHint = 'Click to read this silo', maxScale = 1.35 }: SiloMapProps) {
+export function SiloMap({ selected, reading, onSelect, actionHint = 'Click to read this silo', maxScale = 1.35, scanning = false }: SiloMapProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [fitScale, setFitScale] = useState(1);
-  const [zoomed, setZoomed] = useState(true);
+  // Whole site by default on every screen; phones can zoom in with the button
+  const [zoomed, setZoomed] = useState(false);
   const [hovered, setHovered] = useState<number | null>(null);
   const reduce = useReducedMotion();
   const phone = usePhone();
@@ -89,8 +95,9 @@ export function SiloMap({ selected, reading, onSelect, actionHint = 'Click to re
       <div ref={scrollRef} className={cn('relative w-full', canZoom && zoomed && 'map-scroll -mx-1 overflow-x-auto overscroll-x-contain px-1 pb-2')}>
       <div className="relative" style={{ width: GEO.width * scale, height: GEO.height * scale, transition: 'width 0.35s, height 0.35s' }}>
       <div className="absolute left-0 top-0 origin-top-left" style={{ width: GEO.width, height: GEO.height, transform: `scale(${scale})`, transition: 'transform 0.35s cubic-bezier(0.22, 1, 0.36, 1)' }} onMouseLeave={() => setHovered(null)}>
-        {/* Radar sweep behind the silos of each block */}
+        {/* Radar sweep behind the silos of each block — only while a run is reading them */}
         {!reduce &&
+          scanning &&
           GEO.sections.map((s, i) => (
             <div key={`scan-${s.id}`} aria-hidden className="pointer-events-none absolute overflow-hidden rounded-2xl" style={{ left: 6, right: 6, top: s.y - 6, height: s.height + 14, zIndex: 1 }}>
               <span className="map-scan" style={{ animationDelay: `${i * 1.2}s` }} />
@@ -103,11 +110,11 @@ export function SiloMap({ selected, reading, onSelect, actionHint = 'Click to re
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.05 + i * 0.12 }}
-            className="absolute rounded-2xl border border-line/60 bg-raised/35"
+            className="absolute rounded-2xl border border-line bg-raised/80 shadow-[inset_0_1px_0_rgb(255_255_255/0.04)]"
             style={{ left: 6, right: 6, top: s.y - 6, height: s.height + 14 }}
           >
             <div className="absolute left-4 top-2 flex items-baseline gap-2">
-              <span className="text-[13px] font-bold tracking-tight text-ink">{s.title}</span>
+              <span className="text-[14px] font-extrabold tracking-tight text-ink">{s.title}</span>
               <span className="label-caps !text-[10px]">{s.range}</span>
             </div>
             {s.dividers.map(x => (
@@ -214,14 +221,15 @@ const SiloNode = memo(function SiloNode({
       onPointerEnter={e => e.pointerType === 'mouse' && onHover(pos.n)}
       onFocus={e => e.currentTarget.matches(':focus-visible') && onHover(pos.n)}
       onBlur={() => onHover(null)}
-      className={cn('absolute grid place-items-center font-semibold leading-none outline-none', pos.shape === 'circle' ? 'rounded-full text-[13px]' : 'rounded-[5px] text-[10px]')}
+      className={cn('absolute grid place-items-center font-extrabold leading-none outline-none', pos.shape === 'circle' ? 'rounded-full text-[15px]' : 'rounded-[5px] text-[11.5px]')}
       style={{
         left: pos.x - pos.size / 2,
         top: pos.y - pos.size / 2,
         width: pos.size,
         height: pos.size,
-        borderWidth: pending ? 1.5 : 1,
-        borderStyle: pending ? 'dashed' : 'solid',
+        // A solid, darker outline on every silo so each one stands out from the map background
+        borderWidth: 1.5,
+        borderStyle: 'solid',
         zIndex: isSelected || isReading ? 3 : 1,
         color: pending ? 'rgb(var(--ink-2))' : meta.ink,
         transition: 'color 0.7s',
@@ -230,16 +238,15 @@ const SiloNode = memo(function SiloNode({
       animate={{
         opacity: 1,
         scale: isReading ? [1.06, 1.12, 1.06] : busy ? [1, 1.05, 1] : 1,
-        backgroundColor: pending ? 'rgba(205,185,143,0.10)' : meta.fill,
-        borderColor: pending ? 'rgba(205,185,143,0.55)' : 'rgba(255,255,255,0.18)',
+        backgroundColor: pending ? WHEAT : meta.fill,
+        borderColor: pending ? WHEAT_EDGE : 'rgba(0,0,0,0.28)',
         boxShadow:
+          // Critical keeps its alarm pulse; everything else is still unless a run is reading it
           status === 'critical'
             ? ['0 0 0px rgba(239,69,98,0)', '0 0 16px rgba(239,69,98,0.85)', '0 0 0px rgba(239,69,98,0)']
             : status === 'warning'
-              ? ['0 0 0px rgba(242,177,52,0)', '0 0 12px rgba(242,177,52,0.55)', '0 0 0px rgba(242,177,52,0)']
-              : pending
-              ? '0 0 0 rgba(0,0,0,0)'
-              : `0 4px 14px -6px ${meta.fill}`,
+              ? '0 0 10px rgba(242,177,52,0.45)'
+              : '0 2px 4px rgba(0,0,0,0.22)',
       }}
       transition={{
         opacity: { duration: 0.35, delay: mounted ? 0 : delayFor(pos) },
@@ -248,7 +255,7 @@ const SiloNode = memo(function SiloNode({
           : { type: 'spring', stiffness: 300, damping: 18, delay: mounted ? 0 : delayFor(pos) },
         backgroundColor: { duration: 0.7 },
         borderColor: { duration: 0.7 },
-        boxShadow: status === 'critical' ? { duration: 1.8, repeat: Infinity } : status === 'warning' ? { duration: 3, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.7 },
+        boxShadow: status === 'critical' ? { duration: 1.8, repeat: Infinity } : { duration: 0.7 },
       }}
       whileHover={{ scale: 1.14 }}
       whileTap={{ scale: 0.94 }}
@@ -343,7 +350,7 @@ export function StatusLegend({ className }: { className?: string }) {
         <span key={s} className="inline-flex items-center gap-1.5">
           <span
             className="h-3 w-3 rounded-full"
-            style={s === 'pending' ? { border: '1.5px dashed rgba(205,185,143,0.8)' } : { background: STATUS[s].fill }}
+            style={s === 'pending' ? { background: WHEAT, border: `1.5px solid ${WHEAT_EDGE}` } : { background: STATUS[s].fill }}
           />
           {STATUS[s].label}
         </span>

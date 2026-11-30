@@ -22,9 +22,15 @@ export function ReadingControls({ fastPage = false }: { fastPage?: boolean }) {
   const active = isRunActive(st);
   const [siloInput, setSiloInput] = useState('');
   const [fast, setFast] = useState(fastPage);
-  // The fast page opens directly on the automatic mode
+  // Fast live reading page: the run goes at 2 s per silo while this page is open — a run that is
+  // already going (e.g. the one started at sign-in) is sped up in place, otherwise a fast run starts.
+  // Leaving the page puts the run back to the normal 24 s.
   useEffect(() => {
-    if (fastPage && !isRunActive(scanEngineState()) && scanEngineState().mode !== 'auto') scanEngine.setMode('auto');
+    if (!fastPage) return;
+    const st = scanEngineState();
+    scanEngine.setFast(true);
+    if (!isRunActive(st) && st.phase !== 'paused') scanEngine.start({ fast: true });
+    return () => scanEngine.setFast(false);
   }, [fastPage]);
   const { user } = useAuth();
   const schedulesCfg = useSchedules(c => c);
@@ -257,7 +263,8 @@ export function StatusCounters() {
               {counts[s] > 0 && (s === 'critical' || s === 'warning') && <span className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-70" style={{ background: STATUS[s].fill }} />}
               <span className="relative h-2 w-2 rounded-full" style={s === 'pending' ? { border: '1.5px dashed rgba(205,185,143,0.9)' } : { background: STATUS[s].fill }} />
             </span>
-            {STATUS[s].label}
+            <span className="truncate xl:hidden">{SHORT_LABEL[s]}</span>
+            <span className="hidden truncate xl:inline">{STATUS[s].label}</span>
           </div>
           <motion.div key={counts[s]} initial={{ scale: 1.25, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }} className="mt-1 origin-left text-2xl font-black">
             <AnimatedNumber value={counts[s]} digits={0} />

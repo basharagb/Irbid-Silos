@@ -5,7 +5,7 @@ import { SILO_SHAPE, isKnownSilo } from '@/config/layout';
 import { PageHeader } from '@/components/layout/AppShell';
 import { SiloMap, StatusLegend } from '@/components/silo/SiloMap';
 import { Button, EmptyState, Field, Modal, Panel, StatusChip } from '@/components/ui/primitives';
-import { fetchCableDetails, sensorStatus, siloLevelSensors, type CableDetails, type CableSensor } from '@/services/cables';
+import { fetchCableDetails, fetchSiloAverage, sensorStatus, type AverageSensor, type CableDetails, type CableSensor } from '@/services/cables';
 import { sendSms } from '@/services/sms';
 import { silos, statusOf, useSilo } from '@/store/silos';
 import { toast } from '@/store/toast';
@@ -62,6 +62,7 @@ export default function Maintenance() {
 
 function CableModal({ silo, onClose }: { silo: number; onClose: () => void }) {
   const [details, setDetails] = useState<CableDetails | null>(null);
+  const [average, setAverage] = useState<{ sensors: AverageSensor[]; timestamp: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const entry = useSilo(silo);
@@ -70,9 +71,11 @@ function CableModal({ silo, onClose }: { silo: number; onClose: () => void }) {
     setLoading(true);
     setError(null);
     try {
-      // Silo-level values come from the averaged readings (same source as the live map)
-      const [d] = await Promise.all([fetchCableDetails(silo), silos.refresh(silo, 2, 500)]);
+      // Cables from /readings/latest/by-silo-number; the silo average from its own endpoint
+      // (/readings/avg/latest/by-silo-number), asked separately — never computed from the cables
+      const [d, avg] = await Promise.all([fetchCableDetails(silo), fetchSiloAverage(silo), silos.refresh(silo, 2, 500)]);
       setDetails(d);
+      setAverage(avg);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -84,8 +87,7 @@ function CableModal({ silo, onClose }: { silo: number; onClose: () => void }) {
     void load();
   }, [load]);
 
-  const siloSensors = entry.reading ? siloLevelSensors(entry.reading) : null;
-  
+
   return (
     <Modal
       open
@@ -126,7 +128,7 @@ function CableModal({ silo, onClose }: { silo: number; onClose: () => void }) {
           </div>
         </div>
       ) : (
-        <CableView details={details} average={siloSensors} silo={silo} loading={loading} />
+        <CableView details={details} average={average} silo={silo} loading={loading} />
       )}
     </Modal>
   );
@@ -136,7 +138,7 @@ function CableModal({ silo, onClose }: { silo: number; onClose: () => void }) {
 
 const ORDER = [7, 6, 5, 4, 3, 2, 1, 0]; // S8 at the top, S1 at the bottom
 
-function CableView({ details, average, silo, loading }: { details: CableDetails; average: { level: number; color: string }[] | null; silo: number; loading: boolean }) {
+function CableView({ details, average, silo, loading }: { details: CableDetails; average: { sensors: AverageSensor[]; timestamp: string } | null; silo: number; loading: boolean }) {
   const all = details.cables.flat().filter(x => x.level !== -127);
   const max = all.length ? Math.max(...all.map(x => x.level)) : null;
   const min = all.length ? Math.min(...all.map(x => x.level)) : null;
@@ -155,7 +157,7 @@ function CableView({ details, average, silo, loading }: { details: CableDetails;
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_240px]">
         <CableDrawing cables={details.cables} round={round} loading={loading} />
-        <AverageColumn sensors={average} />
+        <AverageColumn sensors={average?.sensors ?? null} timestamp={average?.timestamp ?? null} />
       </div>
       <p className="text-xs text-ink-3">Values are the API readings. 85 °C and −127 are sensor fault codes and count as disconnected. {details.group}</p>
     </div>
@@ -231,11 +233,14 @@ function CableDrawing({ cables, round, loading }: { cables: CableSensor[][]; rou
                 const labelLeft = c === 0 && cables.length === 2;
                 return (
                   <motion.g key={i} initial={{ opacity: 0, scale: 0.3 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.9 + c * 0.2 + row * 0.06, type: 'spring', stiffness: 260, damping: 16 }} style={{ transformOrigin: `${x}px ${y}px` }}>
-                    {st === 'critical' && !reduce && <motion.circle cx={x} cy={y} r={12} fill="none" stroke={color} strokeWidth={2} animate={{ r: [12, 22], opacity: [0.8, 0] }} transition={{ duration: 1.4, repeat: Infinity }} />}
-                    <circle cx={x} cy={y} r={11} fill={st === 'disconnected' ? 'transparent' : color} stroke={color} strokeWidth={st === 'disconnected' ? 2 : 0} style={{ filter: st === 'disconnected' ? undefined : `drop-shadow(0 0 6px ${color}88)` }} />
-                    <g transform={`translate(${labelLeft ? x - 20 : x + 20} ${y})`}>
-                      <rect x={labelLeft ? -78 : 0} y={-12} width={78} height={24} rx={8} fill="rgba(15,23,42,0.55)" stroke={`${color}66`} />
-                      <text x={labelLeft ? -39 : 39} y={4} textAnchor="middle" fontSize={12} fontWeight={700} fill={st === 'disconnected' ? '#94a3b8' : color} className="num">
+                    {st === 'critical' && !reduce && (
+                      <motion.rect x={x - 9} y={y - 9} width={18} height={18} rx={3} fill="none" stroke={color} strokeWidth={2} animate={{ scale: [1, 1.9], opacity: [0.8, 0] }} transition={{ duration: 1.4, repeat: Infinity }} style={{ transformOrigin: `${x}px ${y}px` }} />
+                    )}
+                    {/* the sensor itself: a small square on the cable */}
+                    <rect x={x - 8} y={y - 8} width={16} height={16} rx={3} fill={st === 'disconnected' ? 'transparent' : color} stroke={st === 'disconnected' ? color : 'rgba(0,0,0,0.35)'} strokeWidth={st === 'disconnected' ? 2 : 1.2} />
+                    <g transform={`translate(${labelLeft ? x - 18 : x + 18} ${y})`}>
+                      <rect x={labelLeft ? -82 : 0} y={-14} width={82} height={28} rx={7} fill={st === 'disconnected' ? '#64748b' : color} stroke="rgba(0,0,0,0.25)" />
+                      <text x={labelLeft ? -41 : 41} y={5} textAnchor="middle" fontSize={14} fontWeight={800} fill="#ffffff" stroke="rgba(0,0,0,0.35)" strokeWidth={2.2} paintOrder="stroke" className="num">
                         {st === 'disconnected' ? 'no signal' : formatTemp(sensor.level)}
                       </text>
                     </g>
@@ -256,11 +261,14 @@ function CableDrawing({ cables, round, loading }: { cables: CableSensor[][]; rou
 }
 
 /** Silo-level value per sensor (average of the cables), drawn as a thermometer column. */
-function AverageColumn({ sensors }: { sensors: { level: number; color: string }[] | null }) {
+function AverageColumn({ sensors, timestamp }: { sensors: AverageSensor[] | null; timestamp: string | null }) {
   return (
     <div className="flex flex-col rounded-2xl border border-line/60 bg-raised/40 p-3">
       <div className="label-caps mb-2 flex items-center gap-1.5">
         <Gauge className="h-3.5 w-3.5" /> Silo average
+      </div>
+      <div className="-mt-1 mb-2 text-[10px] text-ink-3" title="GET /readings/avg/latest/by-silo-number">
+        From the silo-average API{timestamp ? ` · ${formatDateTime(timestamp)}` : ''}
       </div>
       <div className="flex flex-1 flex-col gap-1.5">
         {ORDER.map((i, row) => {
@@ -273,7 +281,7 @@ function AverageColumn({ sensors }: { sensors: { level: number; color: string }[
               <span className="num w-6 text-[11px] font-semibold text-ink-3">S{i + 1}</span>
               <div className="relative h-full min-h-[1.5rem] flex-1 overflow-hidden rounded-lg bg-line/40">
                 <motion.div className="absolute inset-y-0 left-0 rounded-lg" style={{ background: STATUS[st].fill }} initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ delay: 0.5 + row * 0.05, type: 'spring', stiffness: 80, damping: 16 }} />
-                <span className="num absolute inset-0 flex items-center justify-end pr-2 text-[11px] font-bold text-ink">{v === null ? '—' : formatTemp(v)}</span>
+                <span className="num absolute inset-0 flex items-center justify-end pr-2 text-[12px] font-extrabold text-ink">{v === null ? '—' : formatTemp(v)}</span>
               </div>
             </div>
           );

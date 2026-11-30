@@ -2,7 +2,7 @@ import { ENDPOINTS } from '@/config/api';
 import { compensateCables } from '@/lib/compensation';
 import { getJson } from '@/lib/http';
 import { statusFromApiColor } from '@/lib/status';
-import type { SiloReading } from './readings';
+import type { LatestAvgRow, SiloReading } from './readings';
 
 /** Row returned by /readings/latest/by-silo-number (one record, every cable). */
 export interface PerCableRow {
@@ -69,3 +69,26 @@ export const siloLevelSensors = (reading: SiloReading) =>
     const disconnected = value <= 0 || value === -127 || statusFromApiColor(reading.sensorColors[i]) === 'disconnected';
     return { level: disconnected ? -127 : value, color: disconnected ? GRAY : reading.sensorColors[i] };
   });
+
+/** One sensor level of the silo average, exactly as /readings/avg/latest/by-silo-number sends it. */
+export interface AverageSensor {
+  level: number; // -127 = no value
+  color: string;
+}
+
+/**
+ * Silo average for the maintenance view, from its own endpoint
+ * (/readings/avg/latest/by-silo-number) — never computed from the per-cable answer.
+ */
+export async function fetchSiloAverage(silo: number): Promise<{ sensors: AverageSensor[]; timestamp: string } | null> {
+  const rows = await getJson<LatestAvgRow[]>(ENDPOINTS.latestAvg, { silo_number: silo }, 15_000);
+  const row = Array.isArray(rows) ? rows.find(r => r.silo_number === silo) ?? rows[0] : undefined;
+  if (!row) return null;
+  const sensors = Array.from({ length: SENSORS }, (_, i) => {
+    const level = row[`level_${i}` as keyof LatestAvgRow] as number | null;
+    const color = row[`color_${i}` as keyof LatestAvgRow] as string;
+    const ok = typeof level === 'number' && Number.isFinite(level) && level > 0 && level !== 85 && level !== -127;
+    return ok ? { level, color: color || GRAY } : { level: -127, color: GRAY };
+  });
+  return { sensors, timestamp: row.timestamp };
+}

@@ -62,7 +62,8 @@ interface ThemeValue {
 const ThemeContext = createContext<ThemeValue | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(() => (storage.get<Theme>('theme', 'dark') === 'light' ? 'light' : 'dark'));
+  // Light is the default; a chosen theme is saved and used again next time
+  const [theme, setTheme] = useState<Theme>(() => (storage.get<Theme>('theme', 'light') === 'dark' ? 'dark' : 'light'));
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#080d18' : '#f1f4f8');

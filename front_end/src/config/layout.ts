@@ -65,14 +65,15 @@ export const DEFAULT_SELECTED_SILO = 112;
 // head can glide between silos with plain x/y animations.
 
 export const GEOMETRY = {
-  circle: 46,
-  square: 24,
-  hGap: 6,
+  // Larger silos with tighter gaps: the map reads about 20 % bigger in the same space
+  circle: 50,
+  square: 26,
+  hGap: 5,
   vGap: 6,
-  groupGap: 30,
-  sectionGap: 34,
+  groupGap: 18,
+  sectionGap: 26,
   headerHeight: 30,
-  padding: 18,
+  padding: 12,
 };
 
 export interface SiloPosition {

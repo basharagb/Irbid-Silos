@@ -51,10 +51,10 @@ export default function LiveReadings({ fast = false }: { fast?: boolean }) {
         <HydrationBar />
         <StatusCounters />
 
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-5 xl:grid-cols-[minmax(0,1fr)_380px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-5 xl:grid-cols-[minmax(0,1fr)_357px] 2xl:grid-cols-[minmax(0,1fr)_376px]">
           <div className="contents xl:block xl:min-w-0 xl:space-y-5">
-            <Panel className="order-1" title="Silo map" icon={<Map className="h-4 w-4" />} actions={<StatusLegend className="hidden 2xl:flex" />} delay={0.05} bodyClassName="p-2.5 sm:p-4">
-              <SiloMap selected={silo} reading={st.readingSilo} onSelect={n => scanEngine.select(n)} actionHint={active ? 'Click to view (run continues)' : 'Click to read this silo'} />
+            <Panel className="order-1" title="Silo map" icon={<Map className="h-4 w-4" />} actions={<StatusLegend className="hidden 2xl:flex" />} delay={0.05} bodyClassName="p-2 sm:p-3">
+              <SiloMap scanning={active} selected={silo} reading={st.readingSilo} onSelect={n => scanEngine.select(n)} actionHint={active ? 'Click to view (run continues)' : 'Click to read this silo'} />
               <StatusLegend className="mt-3 2xl:hidden" />
               <TemperatureScale />
             </Panel>
